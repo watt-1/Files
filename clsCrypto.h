@@ -1,6 +1,7 @@
 #pragma once
 #include <cstring>
 #include <cstdio>
+#include "Encryptions/Encryptions/AES.h"
 
 class clsCrypto
 {
@@ -11,7 +12,5 @@ public:
     bool Decrypt(const char * chSource, const char * chDest);
     bool SetPass(const char * chPass);
 private:
-    char m_chPass[256];
-    char EncryptXOR(char chSource);
-    char DecryptXOR(char chSource);
+    AES m_aes;
 };

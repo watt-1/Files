@@ -8,6 +8,10 @@ int main() {
     char chDest[256];
     char chPass[256];
 
+    printf("Dešifrovat? (1 - ano, 0 - ne):\n");
+    int decrypt;
+    scanf("%d", &decrypt);
+
     printf("Zadejte cestu ke zdrojovému souboru:\n");
     scanf("%s", chSource);
 
@@ -19,13 +23,27 @@ int main() {
 
     if (crypto.SetPass(chPass)) // Nastavení hesla pro šifrování
     {
-        if (crypto.Encrypt(chSource, chDest)) // Šifrování souboru
+        if (decrypt) // Pokud uživatel zvolil dešifrování
         {
-            printf("Soubor byl úspěšně zašifrován.\n");
+            if (crypto.Decrypt(chSource, chDest)) // Dešifrování souboru
+            {
+                printf("Soubor byl úspěšně dešifrován.\n");
+            }
+            else
+            {
+                printf("Chyba při dešifrování souboru.\n");
+            }
         }
-        else
+        else // Pokud uživatel zvolil šifrování
         {
-            printf("Chyba při šifrování souboru.\n");
+            if (crypto.Encrypt(chSource, chDest)) // Šifrování souboru
+            {
+                printf("Soubor byl úspěšně zašifrován.\n");
+            }
+            else
+            {
+                printf("Chyba při šifrování souboru.\n");
+            }
         }
     }
     else
