@@ -28,8 +28,12 @@ bool clsCrypto::Encrypt(const char * chSource, const char * chDest)
     FILE* p_mFileDest; // výstupní soubor
     char lchBuffer[16]; // buffer pro čtení a šifrování dat ze souboru
     int lintCount; // počet přečtených bajtů
+    int lintLastCount; // počet přečtených bajtů při minulém čtení
     std::string lEncryptedData; // proměnná pro uložení zašifrovaných dat
     
+    memset(lchBuffer, 0, sizeof(lchBuffer)); // inicializace bufferu na nuly
+    lintLastCount = 0;
+
     // otevření vstupního souboru
     p_mFileSource = fopen(chSource, "r");
 
@@ -46,7 +50,6 @@ bool clsCrypto::Encrypt(const char * chSource, const char * chDest)
         fclose(p_mFileSource);
         return false;
     }
-    
 
     do {
         lintCount = fread(&lchBuffer, sizeof(char), 16, p_mFileSource);
@@ -54,14 +57,15 @@ bool clsCrypto::Encrypt(const char * chSource, const char * chDest)
         if (lintCount > 0) {
             // zašifrování dat pomocí AES šifrování
             lEncryptedData += m_aes.encrypt(std::string(lchBuffer, 16));
+            lintLastCount = lintCount;
         }
-    } while (lintCount > 0);
 
-    // doplnění paddingu
-    int paddingLength = 16 - (lEncryptedData.size() % 16);
-    for (int i = 0; i < paddingLength; i++) {
-        lEncryptedData.push_back((char)paddingLength);
-    }
+    } while (lintCount > 0);
+    
+    lchBuffer[0] = 16 - lintLastCount; // počet bajtů, které jsou v posledním bloku navíc
+
+    // v posledním bloku uložit, kolik bajtů má předposlední blok, aby bylo možné správně odstranit padding při dešifrování
+    lEncryptedData += m_aes.encrypt(std::string(lchBuffer, 16));
 
     // zapsání zašifrovaných dat do výstupního souboru
     fwrite(lEncryptedData.c_str(), sizeof(char), lEncryptedData.size(), p_mFileDest);
@@ -114,14 +118,9 @@ bool clsCrypto::Decrypt(const char * chSource, const char * chDest)
     } while (lintCount > 0);
 
     // odstranění paddingu
-    int paddingLength = lDecryptedData[lDecryptedData.size() - 1];
-    for (int i = 0; i < paddingLength; i++) {
-        if (lDecryptedData[lDecryptedData.size() - 1] == paddingLength) {
-            lDecryptedData.pop_back();
-        } else {
-            break;
-        }
-    }
+    int dataSize = lDecryptedData.size() - 16; // velikost dat bez posledního bloku
+    int paddingLength = lDecryptedData[lDecryptedData.size() - 16];
+    lDecryptedData.resize(dataSize == 0 ? 0 : (dataSize - paddingLength)); // odstranění paddingu z dešifrovaných dat
 
     // zapsání dešifrovaných dat do výstupního souboru
     fwrite(lDecryptedData.c_str(), sizeof(char), lDecryptedData.size(), p_mFileDest);
